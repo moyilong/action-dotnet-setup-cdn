@@ -57,6 +57,10 @@ steps:
 
 下载较慢时可设置 `timeout: 1200`（20 分钟）。直接运行 `install.sh` 时使用环境变量 `DOTNET_HTTP_TIMEOUT=1200`。
 
+HTTP 下载需要 curl 7.71.0 或更新版本。安装脚本下载和 CDN 版本查询失败后会重试 3 次，间隔 2 秒，包含 TLS 握手失败（curl 错误 35）。SDK 下载沿用官方安装脚本的重试次数，同时启用对 TLS 等错误的重试。日志会打印安装脚本和版本查询的请求地址，便于定位失败阶段。
+
+`dotnet-cdn` 控制 SDK 和版本查询的来源；安装脚本仍首先从 `https://dot.net/v1/dotnet-install.sh` 获取，重试失败后改从官方 `dotnet/install-scripts` GitHub 仓库获取。`timeout` 无法修复持续发生的 TLS 握手错误；如果重试后仍失败，需要检查 runner 到日志中目标地址的代理或网络连接。
+
 ## Outputs
 
 | 名称 | 说明 |
