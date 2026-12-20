@@ -9,6 +9,10 @@ inputs:
     description: Optional CDN/feed base URL passed to dotnet-install.sh --azure-feed. Leave empty to use the official feed.
     required: false
     default: ""
+  timeout:
+    description: HTTP timeout in seconds per request attempt (positive integer), including SDK downloads.
+    required: false
+    default: "600"
   install-dir:
     description: Directory where .NET will be installed. Leave empty to use $HOME/.dotnet.
     required: false
@@ -39,6 +43,7 @@ runs:
         DOTNET_INSTALL_DIR: ${{ inputs.install-dir }}
         SKIP_NON_VERSIONED_FILES: ${{ inputs.skip-non-versioned-files }}
         DOTNET_INSTALL_VERBOSE: ${{ inputs.verbose }}
+        DOTNET_HTTP_TIMEOUT: ${{ inputs.timeout }}
       run: |
         set -euo pipefail
 

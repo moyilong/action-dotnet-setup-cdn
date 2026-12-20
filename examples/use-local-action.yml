@@ -14,6 +14,7 @@ jobs:
         with:
           dotnet-sdk-version: 11.0.100
           dotnet-cdn: https://s3.moyilong.com/public-lfs/dotnet
+          timeout: 1200
 
       - name: Check dotnet
         run: dotnet --info

@@ -25,6 +25,7 @@ steps:
       dotnet-sdk-version: 8.0, 9.0, 11.0.100
       dotnet-cdn: https://s3.moyilong.com/public-lfs/dotnet
       verbose: true
+      timeout: 1200
 
   - name: Check dotnet
     run: dotnet --info
@@ -50,8 +51,11 @@ steps:
 | `dotnet-sdk-version` | 是 | 无 | 一个或多个版本，使用逗号、空格或换行分隔。完整版本（如 `11.0.100`）精确安装；`11.0` 或 `11` 自动安装该 channel 的最新 SDK。 |
 | `dotnet-cdn` | 否 | 空 | 自定义 CDN/feed 地址。非空时会传给 `dotnet-install.sh --azure-feed`；输入 `11.0` 这类 channel 时，还会从 `<cdn>/Sdk/<channel>/latest.version` 解析具体版本，因此整个 SDK 下载过程都走 CDN；为空时使用官方源。 |
 | `install-dir` | 否 | `$HOME/.dotnet` | SDK 安装目录。 |
+| `timeout` | 否 | `600` | HTTP 单次请求超时秒数，必须为正整数。应用于安装脚本下载、CDN 版本查询和 SDK 下载，同时覆盖官方脚本固定的 15 秒连接超时。重试时每次重新计时，不是整个 Action 的总时限。 |
 | `skip-non-versioned-files` | 否 | `true` | 为 `true` 时传入 `--skip-non-versioned-files`。 |
 | `verbose` | 否 | `false` | 为 `true` 时传入 `dotnet-install.sh --verbose`，输出更详细的安装日志。 |
+
+下载较慢时可设置 `timeout: 1200`（20 分钟）。直接运行 `install.sh` 时使用环境变量 `DOTNET_HTTP_TIMEOUT=1200`。
 
 ## Outputs
 

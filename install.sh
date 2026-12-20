@@ -12,11 +12,17 @@ if [[ -z "$versions" ]]; then
 fi
 
 install_dir="${DOTNET_INSTALL_DIR:-$HOME/.dotnet}"
+http_timeout="${DOTNET_HTTP_TIMEOUT:-600}"
+if [[ ! "$http_timeout" =~ ^[0-9]+$ || ! "$http_timeout" =~ [1-9] ]]; then
+  echo "DOTNET_HTTP_TIMEOUT must be a positive integer (seconds)" >&2
+  exit 2
+fi
+curl_args=(--connect-timeout "$http_timeout" --max-time "$http_timeout")
 installer="${DOTNET_INSTALLER:-}"
 if [[ -z "$installer" ]]; then
   installer="$(mktemp)"
   trap 'rm -f "$installer"' EXIT
-  curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$installer"
+  curl "${curl_args[@]}" -fsSL https://dot.net/v1/dotnet-install.sh -o "$installer"
 fi
 
 args_common=(--install-dir "$install_dir")
@@ -42,7 +48,7 @@ for version in $versions; do
     # pass the resulting exact version to avoid any Microsoft download.
     if [[ -n "${DOTNET_CDN:-}" ]]; then
       channel_version_url="${DOTNET_CDN%/}/Sdk/${version}/latest.version"
-      resolved_version="$(curl -fsSL "$channel_version_url" | tail -n 1 | tr -d '\r')"
+      resolved_version="$(curl "${curl_args[@]}" -fsSL "$channel_version_url" | tail -n 1 | tr -d '\r')"
       if [[ ! "$resolved_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.].*)?$ ]]; then
         echo "Could not resolve a valid SDK version from $channel_version_url" >&2
         exit 1
@@ -57,7 +63,16 @@ for version in $versions; do
     exit 2
   fi
   echo "Installing .NET SDK $version"
-  bash "$installer" "${args_common[@]}" "${args[@]}"
+  (
+    # The upstream installer hardcodes curl's connection timeout. Append our
+    # options so they take precedence, without changing the downloaded script.
+    export DOTNET_HTTP_TIMEOUT="$http_timeout"
+    curl() {
+      command curl "$@" --connect-timeout "$DOTNET_HTTP_TIMEOUT" --max-time "$DOTNET_HTTP_TIMEOUT"
+    }
+    export -f curl
+    bash "$installer" "${args_common[@]}" "${args[@]}"
+  )
 done
 
 if [[ -n "${GITHUB_ENV:-}" ]]; then
